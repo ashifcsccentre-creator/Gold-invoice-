@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">GoldLedger</string>
+    <string name="sign_in_title">GoldLedger Bullion &amp; GST</string>
+    <string name="sign_in_subtitle">Track daily bullion transactions, manage client profiles, customize GST rates, and export A4 tax invoices.</string>
+    <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="nav_ledger">Ledger</string>
+    <string name="nav_new_invoice">New Bill</string>
+    <string name="nav_clients">Clients</string>
+    <string name="nav_settings">Settings</string>
+    <string name="export_a4_pdf">Export A4 PDF</string>
+    <string name="email_invoice">Email Invoice</string>
+    <string name="share_pdf">Share PDF</string>
+</resources>

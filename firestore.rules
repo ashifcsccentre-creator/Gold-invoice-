@@ -1,0 +1,301 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidShopProfile(data, userId) {
+      return data.userId == userId &&
+             data.shopName is string && data.shopName.size() >= 1 && data.shopName.size() <= 120 &&
+             data.tagline is string && data.tagline.size() <= 80 &&
+             data.founderName is string && data.founderName.size() <= 100 &&
+             data.address is string && data.address.size() <= 300 &&
+             data.phone is string && data.phone.size() <= 30 &&
+             data.email is string && data.email.size() <= 120 &&
+             data.gstin is string && data.gstin.size() <= 30 &&
+             data.hallmarkRegNo is string && data.hallmarkRegNo.size() <= 60 &&
+             data.invoicePrefix is string && data.invoicePrefix.size() >= 1 && data.invoicePrefix.size() <= 16 &&
+             data.nextInvoiceNumber is int && data.nextInvoiceNumber >= 1 && data.nextInvoiceNumber <= 9999999 &&
+             data.defaultCgstRate is number && data.defaultCgstRate >= 0 && data.defaultCgstRate <= 50 &&
+             data.defaultSgstRate is number && data.defaultSgstRate >= 0 && data.defaultSgstRate <= 50 &&
+             data.defaultIgstRate is number && data.defaultIgstRate >= 0 && data.defaultIgstRate <= 50 &&
+             data.defaultGold24kRate is number && data.defaultGold24kRate >= 0 && data.defaultGold24kRate <= 1000000 &&
+             data.defaultGold22kRate is number && data.defaultGold22kRate >= 0 && data.defaultGold22kRate <= 1000000 &&
+             data.defaultSilverRate is number && data.defaultSilverRate >= 0 && data.defaultSilverRate <= 1000000;
+    }
+
+    function isValidClientProfile(data, userId) {
+      return data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             data.phone is string && data.phone.size() <= 30 &&
+             data.email is string && data.email.size() <= 120 &&
+             data.address is string && data.address.size() <= 300 &&
+             data.cityPin is string && data.cityPin.size() <= 100 &&
+             data.gstin is string && data.gstin.size() <= 30 &&
+             data.pan is string && data.pan.size() <= 20 &&
+             data.aadhar is string && data.aadhar.size() <= 20 &&
+             data.notes is string && data.notes.size() <= 300;
+    }
+
+    function isValidTaxPreset(data, userId) {
+      return data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             data.cgstRate is number && data.cgstRate >= 0 && data.cgstRate <= 50 &&
+             data.sgstRate is number && data.sgstRate >= 0 && data.sgstRate <= 50 &&
+             data.igstRate is number && data.igstRate >= 0 && data.igstRate <= 50 &&
+             data.defaultPreset is bool;
+    }
+
+    function isValidInvoiceClient(c) {
+      return c is map &&
+             c.keys().hasAll(['clientId', 'name', 'phone', 'email', 'address', 'cityPin', 'gstin', 'pan', 'aadhar']) &&
+             c.keys().hasOnly(['clientId', 'name', 'phone', 'email', 'address', 'cityPin', 'gstin', 'pan', 'aadhar']) &&
+             c.clientId is string && c.clientId.size() <= 128 &&
+             c.name is string && c.name.size() >= 1 && c.name.size() <= 120 &&
+             c.phone is string && c.phone.size() <= 30 &&
+             c.email is string && c.email.size() <= 120 &&
+             c.address is string && c.address.size() <= 300 &&
+             c.cityPin is string && c.cityPin.size() <= 100 &&
+             c.gstin is string && c.gstin.size() <= 30 &&
+             c.pan is string && c.pan.size() <= 20 &&
+             c.aadhar is string && c.aadhar.size() <= 20;
+    }
+
+    function isValidInvoiceShop(s) {
+      return s is map &&
+             s.keys().hasAll(['name', 'tagline', 'founder', 'address', 'phone', 'email', 'gstin', 'hallmarkRegNo']) &&
+             s.keys().hasOnly(['name', 'tagline', 'founder', 'address', 'phone', 'email', 'gstin', 'hallmarkRegNo']) &&
+             s.name is string && s.name.size() >= 1 && s.name.size() <= 120 &&
+             s.tagline is string && s.tagline.size() <= 80 &&
+             s.founder is string && s.founder.size() <= 100 &&
+             s.address is string && s.address.size() <= 300 &&
+             s.phone is string && s.phone.size() <= 30 &&
+             s.email is string && s.email.size() <= 120 &&
+             s.gstin is string && s.gstin.size() <= 30 &&
+             s.hallmarkRegNo is string && s.hallmarkRegNo.size() <= 60;
+    }
+
+    function isValidInvoiceTotals(t) {
+      return t is map &&
+             t.keys().hasAll([
+               'totalPieces', 'totalGrossWeightGrams', 'totalNetWeightGrams',
+               'totalMakingCharges', 'grossAmount', 'cgstRate', 'sgstRate', 'igstRate',
+               'cgstAmount', 'sgstAmount', 'igstAmount', 'subTotal',
+               'lessUrd', 'lessDiscount', 'lessAdvance', 'roundOff',
+               'netPayable', 'amountReceived', 'amountDue'
+             ]) &&
+             t.keys().hasOnly([
+               'totalPieces', 'totalGrossWeightGrams', 'totalNetWeightGrams',
+               'totalMakingCharges', 'grossAmount', 'cgstRate', 'sgstRate', 'igstRate',
+               'cgstAmount', 'sgstAmount', 'igstAmount', 'subTotal',
+               'lessUrd', 'lessDiscount', 'lessAdvance', 'roundOff',
+               'netPayable', 'amountReceived', 'amountDue'
+             ]) &&
+             t.totalPieces is int && t.totalPieces >= 0 && t.totalPieces <= 100000 &&
+             t.totalGrossWeightGrams is number && t.totalGrossWeightGrams >= 0 &&
+             t.totalNetWeightGrams is number && t.totalNetWeightGrams >= 0 &&
+             t.totalMakingCharges is number && t.totalMakingCharges >= 0 &&
+             t.grossAmount is number && t.grossAmount >= 0 &&
+             t.cgstRate is number && t.cgstRate >= 0 && t.cgstRate <= 50 &&
+             t.sgstRate is number && t.sgstRate >= 0 && t.sgstRate <= 50 &&
+             t.igstRate is number && t.igstRate >= 0 && t.igstRate <= 50 &&
+             t.cgstAmount is number && t.cgstAmount >= 0 &&
+             t.sgstAmount is number && t.sgstAmount >= 0 &&
+             t.igstAmount is number && t.igstAmount >= 0 &&
+             t.subTotal is number && t.subTotal >= 0 &&
+             t.lessUrd is number && t.lessUrd >= 0 &&
+             t.lessDiscount is number && t.lessDiscount >= 0 &&
+             t.lessAdvance is number && t.lessAdvance >= 0 &&
+             t.roundOff is number && t.roundOff >= -10 && t.roundOff <= 10 &&
+             t.netPayable is number && t.netPayable >= 0 &&
+             t.amountReceived is number && t.amountReceived >= 0 &&
+             t.amountDue is number && t.amountDue >= 0;
+    }
+
+    function isValidBullionInvoice(data, userId) {
+      return data.userId == userId &&
+             data.invoiceNumber is string && data.invoiceNumber.size() >= 1 && data.invoiceNumber.size() <= 40 &&
+             data.invoiceDateEpochMs is int && data.invoiceDateEpochMs >= 0 &&
+             data.invoiceDateDisplay is string && data.invoiceDateDisplay.size() >= 1 && data.invoiceDateDisplay.size() <= 20 &&
+             data.transactionType in ['SALE', 'BUYBACK', 'BULLION_ORDER'] &&
+             isValidInvoiceClient(data.client) &&
+             isValidInvoiceShop(data.shop) &&
+             data.items is list && data.items.size() >= 1 && data.items.size() <= 30 &&
+             data.items[0] is map &&
+             isValidInvoiceTotals(data.totals) &&
+             data.paymentMode is string && data.paymentMode.size() <= 60 &&
+             data.narration is string && data.narration.size() <= 200 &&
+             data.urdDocNo is string && data.urdDocNo.size() <= 60 &&
+             data.electronicRefNo is string && data.electronicRefNo.size() <= 80 &&
+             data.amountInWords is string && data.amountInWords.size() <= 300;
+    }
+
+    match /users/{userId} {
+
+      match /shopProfiles/{profileId} {
+        allow get: if isOwner(userId) && isValidId(profileId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(profileId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'shopName', 'tagline', 'founderName', 'address',
+                           'phone', 'email', 'gstin', 'hallmarkRegNo', 'invoicePrefix',
+                           'nextInvoiceNumber', 'defaultCgstRate', 'defaultSgstRate',
+                           'defaultIgstRate', 'defaultGold24kRate', 'defaultGold22kRate',
+                           'defaultSilverRate', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'shopName', 'tagline', 'founderName', 'address',
+                           'phone', 'email', 'gstin', 'hallmarkRegNo', 'invoicePrefix',
+                           'nextInvoiceNumber', 'defaultCgstRate', 'defaultSgstRate',
+                           'defaultIgstRate', 'defaultGold24kRate', 'defaultGold22kRate',
+                           'defaultSilverRate', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidShopProfile(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(profileId) &&
+                         isValidShopProfile(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'shopName', 'tagline', 'founderName', 'address', 'phone',
+                           'email', 'gstin', 'hallmarkRegNo', 'invoicePrefix',
+                           'nextInvoiceNumber', 'defaultCgstRate', 'defaultSgstRate',
+                           'defaultIgstRate', 'defaultGold24kRate', 'defaultGold22kRate',
+                           'defaultSilverRate', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(profileId);
+      }
+
+      match /clients/{clientId} {
+        allow get: if isOwner(userId) && isValidId(clientId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(clientId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'name', 'phone', 'email', 'address', 'cityPin',
+                           'gstin', 'pan', 'aadhar', 'notes', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'name', 'phone', 'email', 'address', 'cityPin',
+                           'gstin', 'pan', 'aadhar', 'notes', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidClientProfile(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(clientId) &&
+                         isValidClientProfile(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'name', 'phone', 'email', 'address', 'cityPin',
+                           'gstin', 'pan', 'aadhar', 'notes', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(clientId);
+      }
+
+      match /taxPresets/{presetId} {
+        allow get: if isOwner(userId) && isValidId(presetId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(presetId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'name', 'cgstRate', 'sgstRate', 'igstRate',
+                           'defaultPreset', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'name', 'cgstRate', 'sgstRate', 'igstRate',
+                           'defaultPreset', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidTaxPreset(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(presetId) &&
+                         isValidTaxPreset(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'name', 'cgstRate', 'sgstRate', 'igstRate', 'defaultPreset', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(presetId);
+      }
+
+      match /invoices/{invoiceId} {
+        allow get: if isOwner(userId) && isValidId(invoiceId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(invoiceId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'invoiceNumber', 'invoiceDateEpochMs', 'invoiceDateDisplay',
+                           'transactionType', 'client', 'shop', 'items', 'totals',
+                           'paymentMode', 'narration', 'urdDocNo', 'electronicRefNo',
+                           'amountInWords', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'invoiceNumber', 'invoiceDateEpochMs', 'invoiceDateDisplay',
+                           'transactionType', 'client', 'shop', 'items', 'totals',
+                           'paymentMode', 'narration', 'urdDocNo', 'electronicRefNo',
+                           'amountInWords', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidBullionInvoice(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(invoiceId) &&
+                         isValidBullionInvoice(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'invoiceNumber', 'invoiceDateEpochMs', 'invoiceDateDisplay',
+                           'transactionType', 'client', 'shop', 'items', 'totals',
+                           'paymentMode', 'narration', 'urdDocNo', 'electronicRefNo',
+                           'amountInWords', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(invoiceId);
+      }
+    }
+  }
+}

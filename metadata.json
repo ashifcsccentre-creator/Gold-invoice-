@@ -1,0 +1,6 @@
+{
+  "name": "GoldLedger",
+  "description": "GST invoice generator and daily bullion transaction tracker for gold shops with A4 PDF export, email sharing, customizable tax rates, and client profiles.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

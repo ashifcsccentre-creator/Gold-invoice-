@@ -1,0 +1,129 @@
+{
+  "entities": {
+    "ShopProfile": {
+      "title": "ShopProfile",
+      "description": "Gold shop profile, branding, GSTIN, hallmark registration, default GST rates, and bullion reference rates.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "shopName": { "type": "string", "description": "Registered gold shop name" },
+        "tagline": { "type": "string", "description": "Metal tagline e.g. Gold | Silver" },
+        "founderName": { "type": "string", "description": "Founder or proprietor name" },
+        "address": { "type": "string", "description": "Shop street and locality address" },
+        "phone": { "type": "string", "description": "Shop contact phone number" },
+        "email": { "type": "string", "description": "Shop email address" },
+        "gstin": { "type": "string", "description": "Shop GSTIN number" },
+        "hallmarkRegNo": { "type": "string", "description": "BIS Hallmark Registration number" },
+        "invoicePrefix": { "type": "string", "description": "Invoice serial prefix e.g. SB-" },
+        "nextInvoiceNumber": { "type": "integer", "description": "Next sequential invoice number" },
+        "defaultCgstRate": { "type": "number", "description": "Default CGST percentage rate" },
+        "defaultSgstRate": { "type": "number", "description": "Default SGST percentage rate" },
+        "defaultIgstRate": { "type": "number", "description": "Default IGST percentage rate" },
+        "defaultGold24kRate": { "type": "number", "description": "Reference 24K bullion rate per gram" },
+        "defaultGold22kRate": { "type": "number", "description": "Reference 22K rate per gram" },
+        "defaultSilverRate": { "type": "number", "description": "Reference Silver rate per gram" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp via FieldValue.serverTimestamp()" }
+      },
+      "required": [
+        "userId", "shopName", "tagline", "founderName", "address", "phone", "email",
+        "gstin", "hallmarkRegNo", "invoicePrefix", "nextInvoiceNumber",
+        "defaultCgstRate", "defaultSgstRate", "defaultIgstRate",
+        "defaultGold24kRate", "defaultGold22kRate", "defaultSilverRate",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "ClientProfile": {
+      "title": "ClientProfile",
+      "description": "Saved jewellery and bullion customer profile with contact and KYC tax identifiers.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "name": { "type": "string", "description": "Client full name" },
+        "phone": { "type": "string", "description": "Client mobile number" },
+        "email": { "type": "string", "description": "Client email for invoice sharing" },
+        "address": { "type": "string", "description": "Client street address" },
+        "cityPin": { "type": "string", "description": "Client city and postal PIN code" },
+        "gstin": { "type": "string", "description": "Client GSTIN if registered" },
+        "pan": { "type": "string", "description": "Client PAN card number" },
+        "aadhar": { "type": "string", "description": "Client Aadhaar reference" },
+        "notes": { "type": "string", "description": "Optional client notes" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp" }
+      },
+      "required": [
+        "userId", "name", "phone", "email", "address", "cityPin",
+        "gstin", "pan", "aadhar", "notes", "createdAt", "updatedAt"
+      ]
+    },
+    "TaxPreset": {
+      "title": "TaxPreset",
+      "description": "Customizable GST tax rate preset (CGST, SGST, IGST) for bullion or jewellery billing.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "name": { "type": "string", "description": "Preset display name" },
+        "cgstRate": { "type": "number", "description": "CGST percentage" },
+        "sgstRate": { "type": "number", "description": "SGST percentage" },
+        "igstRate": { "type": "number", "description": "IGST percentage" },
+        "defaultPreset": { "type": "boolean", "description": "Whether this preset is selected by default" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp" }
+      },
+      "required": [
+        "userId", "name", "cgstRate", "sgstRate", "igstRate", "defaultPreset", "createdAt", "updatedAt"
+      ]
+    },
+    "BullionInvoice": {
+      "title": "BullionInvoice",
+      "description": "Daily bullion or jewellery GST tax invoice with gram-wise line items, tax breakdown, and payment tracking.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "invoiceNumber": { "type": "string", "description": "Formatted invoice number e.g. SB-5187" },
+        "invoiceDateEpochMs": { "type": "integer", "description": "Invoice date epoch milliseconds" },
+        "invoiceDateDisplay": { "type": "string", "description": "Formatted date DD/MM/YYYY" },
+        "transactionType": {
+          "type": "string",
+          "enum": ["SALE", "BUYBACK", "BULLION_ORDER"],
+          "description": "Daily bullion transaction classification"
+        },
+        "client": { "type": "object", "description": "Client details snapshot map (clientId, name, phone, email, address, cityPin, gstin, pan, aadhar)" },
+        "shop": { "type": "object", "description": "Shop header snapshot map (name, tagline, founder, address, phone, email, gstin, hallmarkRegNo)" },
+        "items": { "type": "array", "description": "Bounded list (1..30) of bullion/jewellery line item maps" },
+        "totals": { "type": "object", "description": "Calculated GST and payable totals map" },
+        "paymentMode": { "type": "string", "description": "Payment mode e.g. By Cash/Online" },
+        "narration": { "type": "string", "description": "Invoice narration" },
+        "urdDocNo": { "type": "string", "description": "URD document reference number" },
+        "electronicRefNo": { "type": "string", "description": "UPI or bank transaction reference" },
+        "amountInWords": { "type": "string", "description": "Net payable in words" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp" }
+      },
+      "required": [
+        "userId", "invoiceNumber", "invoiceDateEpochMs", "invoiceDateDisplay",
+        "transactionType", "client", "shop", "items", "totals",
+        "paymentMode", "narration", "urdDocNo", "electronicRefNo", "amountInWords",
+        "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/shopProfiles/{profileId}": {
+      "schema": { "$ref": "#/entities/ShopProfile" },
+      "description": "User's gold shop profile and billing defaults."
+    },
+    "/users/{userId}/clients/{clientId}": {
+      "schema": { "$ref": "#/entities/ClientProfile" },
+      "description": "User's saved customer/client profiles."
+    },
+    "/users/{userId}/taxPresets/{presetId}": {
+      "schema": { "$ref": "#/entities/TaxPreset" },
+      "description": "User's customizable GST tax presets."
+    },
+    "/users/{userId}/invoices/{invoiceId}": {
+      "schema": { "$ref": "#/entities/BullionInvoice" },
+      "description": "User's daily bullion and jewellery GST invoices."
+    }
+  }
+}
